@@ -12,10 +12,10 @@ st.set_page_config(page_title="Stock Prediction Dashboard", layout="wide")
 st.sidebar.title("👨‍💻 Developer")
 
 st.sidebar.markdown("""
-**Abhishek Shelke**
+**Vedant Nachankar**
 
-M.Sc Computer Science  
-ASM's CSIT, Pimpri  
+B.Tech 
+
 
 **Interests**
 - Data Science
@@ -23,10 +23,10 @@ ASM's CSIT, Pimpri
 - AI
 
 GitHub  
-https://github.com/Redskull2525
+https://github.com/vedantnachankar856-sketch
 
 LinkedIn  
-https://www.linkedin.com/in/abhishek-s-b98895249
+https://www.linkedin.com/in/vedant-nachankar
 """)
 
 ticker = st.sidebar.text_input("Stock Ticker", "AAPL")
