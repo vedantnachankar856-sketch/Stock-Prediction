@@ -5,22 +5,23 @@ import numpy as np
 import joblib
 import plotly.graph_objects as go
 
+# ---------------- PAGE CONFIG ---------------- #
+
 st.set_page_config(page_title="Stock Prediction Dashboard", layout="wide")
 
-# -------- SIDEBAR -------- #
+# ---------------- SIDEBAR ---------------- #
 
 st.sidebar.title("👨‍💻 Developer")
 
 st.sidebar.markdown("""
 **Vedant Nachankar**
 
-B.Tech 
+Aspiring Data Scientist & Data Analyst
 
-
-**Interests**
-- Data Science
+**Skills**
+- Python
+- SQL
 - Machine Learning
-- AI
 
 GitHub  
 https://github.com/vedantnachankar856-sketch
@@ -30,25 +31,24 @@ https://www.linkedin.com/in/vedant-nachankar
 """)
 
 ticker = st.sidebar.text_input("Stock Ticker", "AAPL")
-period = st.sidebar.selectbox("Data Period", ["1y","2y","5y"])
+period = st.sidebar.selectbox("Select Period", ["6mo","1y","2y","5y"])
 
-# -------- LOAD MODEL -------- #
+# ---------------- LOAD MODEL ---------------- #
 
 model = joblib.load("aapl_stock_model.pkl")
 
 features = ['Close','High','Low','Open','Volume','SMA_7','SMA_21']
 
-# -------- LOAD DATA -------- #
+# ---------------- LOAD DATA ---------------- #
 
 @st.cache_data
 def load_data(ticker, period):
 
-    df = yf.download(ticker, period=period, interval="1d", auto_adjust=True)
+    df = yf.download(ticker, period=period)
 
-    if isinstance(df.columns, pd.MultiIndex):
-        df.columns = df.columns.get_level_values(0)
+    if df.empty:
+        return df
 
-    # indicators
     df["SMA_7"] = df["Close"].rolling(7).mean()
     df["SMA_21"] = df["Close"].rolling(21).mean()
 
@@ -58,57 +58,89 @@ def load_data(ticker, period):
 
 df = load_data(ticker, period)
 
+# ---------------- ERROR CHECK ---------------- #
+
+if df.empty:
+    st.error("No stock data found. Check ticker symbol.")
+    st.stop()
+
+# ---------------- TITLE ---------------- #
+
 st.title("📈 Stock Price Prediction Dashboard")
+
+# ---------------- DATA TABLE ---------------- #
 
 st.subheader("Latest Stock Data")
 
 st.dataframe(df.tail())
 
-# -------- FEATURES -------- #
+# ---------------- CANDLESTICK CHART ---------------- #
 
-X = df[features].copy()
-
-X = X.dropna()
-
-# safety check
-if len(X) == 0:
-    st.error("Not enough data to make prediction")
-    st.stop()
-
-# -------- PREDICTION -------- #
-
-predictions = model.predict(X)
-
-df = df.loc[X.index]
-
-df["Predicted"] = predictions
-
-# -------- GRAPH -------- #
-
-st.subheader("📊 Actual vs Predicted Price")
+st.subheader("📊 Stock Price Chart")
 
 fig = go.Figure()
 
+fig.add_trace(go.Candlestick(
+    x=df.index,
+    open=df['Open'],
+    high=df['High'],
+    low=df['Low'],
+    close=df['Close'],
+    name="Stock Price"
+))
+
 fig.add_trace(go.Scatter(
+    x=df.index,
+    y=df["SMA_7"],
+    line=dict(color="blue"),
+    name="SMA 7"
+))
+
+fig.add_trace(go.Scatter(
+    x=df.index,
+    y=df["SMA_21"],
+    line=dict(color="orange"),
+    name="SMA 21"
+))
+
+st.plotly_chart(fig, use_container_width=True)
+
+# ---------------- FEATURES ---------------- #
+
+X = df[features]
+
+# ---------------- PREDICTION ---------------- #
+
+predictions = model.predict(X)
+
+df["Predicted"] = predictions
+
+# ---------------- ACTUAL VS PREDICTED ---------------- #
+
+st.subheader("📉 Actual vs Predicted Price")
+
+fig2 = go.Figure()
+
+fig2.add_trace(go.Scatter(
     x=df.index,
     y=df["Close"],
     name="Actual Price"
 ))
 
-fig.add_trace(go.Scatter(
+fig2.add_trace(go.Scatter(
     x=df.index,
     y=df["Predicted"],
     name="Predicted Price"
 ))
 
-st.plotly_chart(fig, use_container_width=True)
+st.plotly_chart(fig2, use_container_width=True)
 
-# -------- NEXT DAY PREDICTION -------- #
-
-latest = X.tail(1)
-
-next_price = model.predict(latest)[0]
+# ---------------- NEXT DAY PREDICTION ---------------- #
 
 st.subheader("🔮 Next Day Prediction")
+
+latest_data = X.tail(1)
+
+next_price = model.predict(latest_data)[0]
 
 st.metric("Predicted Next Day Price", f"${next_price:.2f}")
